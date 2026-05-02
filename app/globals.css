@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  
+  --color-brand-primary: #3B82F6;
+  --color-brand-dark: #0F172A;
+  --color-bg-main: #F1F5F9;
+  --color-border-slate: #E2E8F0;
+  --color-card-bg: #FFFFFF;
+}
+
+@layer base {
+  body {
+    @apply bg-[#F1F5F9] text-[#1E293B];
+  }
+
+  /* Custom Scrollbar - Professional Slate */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #F1F5F9;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+  }
+}
+
+.glass {
+  @apply bg-white border border-[#E2E8F0] shadow-[0_1px_3px_rgba(0,0,0,0.05)];
+}
+
+.glow-primary {
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+.text-gradient {
+  @apply text-[#3B82F6];
+}

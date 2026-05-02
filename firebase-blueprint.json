@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "User Profile",
+      "description": "Stores user account information and usage limits.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The user's UID." },
+        "email": { "type": "string", "format": "email" },
+        "fullName": { "type": "string" },
+        "company": { "type": "string" },
+        "plan": { "type": "string", "enum": ["free", "pro", "enterprise"] },
+        "leadsGeneratedCount": { "type": "number" },
+        "leadsLimit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "plan"]
+    },
+    "Generation": {
+      "title": "Lead Generation History",
+      "description": "History of lead generations performed by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "industry": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "companySize": { "type": "string" },
+        "location": { "type": "string" },
+        "keywords": { "type": "string" },
+        "leadsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Lead": {
+      "title": "Saved Lead",
+      "description": "Details of a lead saved by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "generationId": { "type": "string" },
+        "companyName": { "type": "string" },
+        "contactName": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "email": { "type": "string" },
+        "linkedinUrl": { "type": "string" },
+        "website": { "type": "string" },
+        "location": { "type": "string" },
+        "industry": { "type": "string" },
+        "leadScore": { "type": "number" },
+        "whyThisLead": { "type": "string" },
+        "painPoints": { "type": "array", "items": { "type": "string" } },
+        "recommendedApproach": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "contacted", "qualified", "converted", "lost"] },
+        "isFavorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "profiles/{userId}": {
+      "schema": "Profile",
+      "description": "User profile document."
+    },
+    "generations/{generationId}": {
+      "schema": "Generation",
+      "description": "Generation record."
+    },
+    "savedLeads/{leadId}": {
+      "schema": "Lead",
+      "description": "Individual saved lead."
+    }
+  }
+}

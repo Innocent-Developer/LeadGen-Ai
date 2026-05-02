@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // --- Validation Blueprints ---
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['id', 'email', 'plan', 'leadsGeneratedCount', 'leadsLimit', 'createdAt'])
+        && data.id == request.auth.uid
+        && data.email is string && data.email.size() > 0
+        && data.plan in ['free', 'pro', 'enterprise']
+        && data.leadsGeneratedCount is number
+        && data.leadsLimit is number
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGeneration(data) {
+      return data.keys().hasAll(['userId', 'industry', 'jobTitle', 'location', 'leadsCount', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.industry is string && data.industry.size() <= 100
+        && data.jobTitle is string && data.jobTitle.size() <= 100
+        && data.location is string && data.location.size() <= 100
+        && data.leadsCount is number
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['userId', 'companyName', 'contactName', 'jobTitle', 'email', 'leadScore', 'status', 'isFavorite', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.email is string && data.email.size() <= 200
+        && data.companyName is string && data.companyName.size() <= 200
+        && data.leadScore is number && data.leadScore >= 0 && data.leadScore <= 100
+        && data.status in ['new', 'contacted', 'qualified', 'converted', 'lost']
+        && data.isFavorite is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collections ---
+
+    match /profiles/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidProfile(incoming());
+      allow update: if isOwner(userId) 
+        && incoming().id == userId
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action: Update Count
+          (incoming().diff(existing()).affectedKeys().hasOnly(['leadsGeneratedCount'])) ||
+          // Action: Update Profile Info
+          (incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'company']))
+        );
+    }
+
+    match /generations/{genId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidGeneration(incoming());
+    }
+
+    match /savedLeads/{leadId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidLead(incoming());
+      allow update: if isOwner(existing().userId)
+        && incoming().userId == existing().userId
+        && (
+          // Action: Update Status/Favorite/Notes
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'isFavorite', 'notes']))
+        );
+      allow delete: if isOwner(existing().userId);
+    }
+  }
+}
